@@ -1,0 +1,17 @@
+{
+  "name": "bear-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "textmate-highlighter": "^1.2.1",
+    "vscode-oniguruma": "^2.0.1"
+  },
+  "devDependencies": {
+    "tm-themes": "^1.12.13",
+    "vite": "^8.4.5"
+  }
+}

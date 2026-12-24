@@ -1,0 +1,16 @@
+body {
+  max-width: 860px;
+  margin: 3rem auto;
+  padding: 0 1rem;
+  background: #090b10;
+  color: #babed8;
+  font-family: system-ui, sans-serif;
+}
+
+pre {
+  padding: 1rem;
+  border-radius: 8px;
+  background: #0f111a;
+  font: 14px/1.5 ui-monospace, Menlo, monospace;
+  overflow-x: auto;
+}

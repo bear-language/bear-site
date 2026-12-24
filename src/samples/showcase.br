@@ -1,0 +1,46 @@
+// Comments, with TODO / FIXME / XXX / NOTE markers
+/// Doc comments are line comments too. NOTE: markers work here as well.
+import "std/print.br";                       
+
+mod showcase;                           
+
+compt u64 SZ = 0xFFFF;                 
+compt f64 AVOGADRO = 6.022e23;               
+compt char NEWLINE = '\n';                  
+compt str GREETING = "tab\there \"quoted\""; 
+compt bool READY = true || false && !null; 
+
+variant Shape {                             
+    Circle(f32 radius),
+    Rect(f32 w, f32 h),
+}
+
+contract Drawable requires @same_type(Self, Shape);
+
+struct Canvas<T has Drawable> { 
+    hid alignas(16) [&]Shape shapes;
+
+    pub mt area_of(usize i) -> f32 => match(self.shapes[i]) {
+        Shape..Circle(var r) => 3.14159 * r * r,
+        Shape..Rect(f32 w, f32 h) => w * h,
+    }
+}
+
+fn operators(i32 a, i32 b) -> i32 { 
+    mut var x = a << 2 >> 1;
+    x <<= 1; x >>= 1;
+    x += a - b * 3 / 4 % 5;
+    x ^= ~b | a & b;
+    x++; --x;
+    if x >= 10 && x != 11 || x == 12 {
+        return x;
+    }
+    for var s in shapes() { continue; }
+    while x > 0 { x -= 1; break; }
+    return x as typeof a;
+}
+
+compt fn shapes() => [Shape..Circle(1.0), Shape..Rect(12.0, 14.0)]
+
+var _0 = @static_assert @sizeof(Canvas::Shape) == 16; 
+var _1 = @same_type(decay &mut i32, i32);
