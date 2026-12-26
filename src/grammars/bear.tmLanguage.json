@@ -7,6 +7,7 @@
     { "include": "#string" },
     { "include": "#char" },
     { "include": "#number" },
+    { "include": "#function-decl" },
     { "include": "#keyword" },
     { "include": "#builtin" },
     { "include": "#arrow-delimiter" },
@@ -21,7 +22,6 @@
   "repository": {
 
     "comment": {
-      "comment": "Line comments only - // to end of line",
       "name": "comment.line.double-slash.bear",
       "match": "\\/\\/.*$",
       "captures": {
@@ -37,95 +37,107 @@
     },
 
     "string": {
-      "comment": "Double-quoted string literal",
+      "comment": "unterminated strings end at the newline",
       "name": "string.quoted.double.bear",
       "begin": "\"",
-      "end": "\"",
+      "end": "\"|$",
       "patterns": [
-        { "match": "\\\\.", "name": "constant.character.escape.bear" }
+        { "include": "#escape" }
+      ]
+    },
+
+    "escape": {
+      "comment": "octal/hex max 255",
+      "patterns": [
+        { "name": "constant.character.escape.bear", "match": "\\\\[nrtabfv\"'\\\\]" },
+        { "name": "constant.character.escape.bear", "match": "\\\\0(?:0*(?:[0-3][0-7]{2}|[0-7]{1,2}))?(?![0-7])" },
+        { "name": "constant.character.escape.bear", "match": "\\\\x0*[0-9A-Fa-f]{1,2}(?![0-9A-Fa-f])" },
+        { "name": "invalid.illegal.escape.bear", "match": "\\\\0[0-7]+|\\\\x[0-9A-Fa-f]*|\\\\." }
       ]
     },
 
     "char": {
-      "comment": "Single-quoted char literal - bearChar (linked to Character, distinct from String)",
-      "name": "constant.character.bear",
-      "match": "'([^'\\\\]|\\\\.)'"
+      "comment": "no hex/octal in chars",
+      "patterns": [
+        { "name": "constant.character.bear", "match": "'[^'\\\\]'" },
+        {
+          "name": "constant.character.bear",
+          "match": "'(\\\\[0nrtabfv\"'\\\\])'",
+          "captures": { "1": { "name": "constant.character.escape.bear" } }
+        },
+        { "name": "invalid.illegal.character.bear", "match": "'\\\\[^']+'" }
+      ]
     },
 
     "number": {
       "patterns": [
         {
-          "comment": "Hex integer",
           "name": "constant.numeric.hex.bear",
           "match": "\\b0x[0-9A-Fa-f]+\\b"
         },
         {
-          "comment": "Float",
           "name": "constant.numeric.float.bear",
           "match": "\\b[0-9]+\\.[0-9]+([eE][+-]?[0-9]+)?\\b"
         },
         {
-          "comment": "Decimal integer",
           "name": "constant.numeric.integer.bear",
           "match": "\\b[0-9]+\\b"
         }
       ]
     },
 
+    "function-decl": {
+      "comment": "fn foo / mt foo; before #keyword",
+      "match": "\\b(fn|mt)\\s+([a-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.other.bear" },
+        "2": { "name": "entity.name.function.bear" }
+      }
+    },
+
     "keyword": {
       "patterns": [
         {
-          "comment": "Include / imports - bearInclude",
           "name": "keyword.control.import.bear",
           "match": "\\b(import)\\b"
         },
         {
-          "comment": "Storage class / mutability / visibility - bearStorageClass (var is NOT here; it's bearSpecial)",
           "name": "storage.modifier.bear",
           "match": "\\b(mut|static|extern|compt|hid|pub|export|implicit)\\b"
         },
         {
-          "comment": "bearSpecial keyword",
           "name": "keyword.other.special.bear",
           "match": "\\b(var)\\b"
         },
         {
-          "comment": "Type-defining structure keywords - bearStructure",
           "name": "storage.type.bear",
           "match": "\\b(variant|struct|contract|union|deftype)\\b"
         },
         {
-          "comment": "Control flow - bearStatement",
           "name": "keyword.control.flow.bear",
           "match": "\\b(return|yield|break|continue)\\b"
         },
         {
-          "comment": "Conditionals - bearConditional",
           "name": "keyword.control.conditional.bear",
           "match": "\\b(if|else|match)\\b"
         },
         {
-          "comment": "Loops - bearRepeat",
           "name": "keyword.control.loop.bear",
           "match": "\\b(while|for|in)\\b"
         },
         {
-          "comment": "bearMacro",
           "name": "keyword.other.macro.bear",
           "match": "\\b(alignas|maybe_zero_sized)\\b"
         },
         {
-          "comment": "Boolean and null literals - bearBoolean",
           "name": "constant.language.bear",
           "match": "\\b(true|false|null)\\b"
         },
         {
-          "comment": "Primitive types - bearType",
           "name": "storage.type.primitive.bear",
           "match": "\\b(i8|u8|i16|u16|i32|u32|i64|u64|usize|isize|char|f32|f64|str|bool|void)\\b"
         },
         {
-          "comment": "Remaining keywords - bearKeyword (includes typeof and decay, which are highlighted as keywords in the vim source)",
           "name": "keyword.other.bear",
           "match": "\\b(mod|use|fn|mt|dt|requires|has|is|move|as|self|Self|typeof|decay|struct_apply_generic|params_type_of|return_type_of)\\b"
         }
@@ -133,19 +145,14 @@
     },
 
     "builtin": {
-      "comment": "Compiler builtins/intrinsics prefixed with @ - bearSpecial",
       "name": "keyword.other.special.bear",
       "match": "@(?:same_type|type_to_str|has_contract|all_members_have_contract|static_assert|defined|inferable_as|is_struct|is_union|is_variant|is_fn_ptr|err|warn|note|help|alignof|sizeof|members_of|statics_of|id|type_id|scoped_id|todo|ptr_write|ptr_read|panic|in_compt|debug|assert|forget|forward|void)\\b"
     },
 
     "operator": {
-      "comment": "Operators - special arrows first, then longest to shortest to avoid partial matches",
+      "comment": "longest first",
       "patterns": [
-        {
-          "comment": "=> is more syntactically significant - bearSpecial",
-          "name": "keyword.other.special.bear",
-          "match": "=>"
-        },
+        { "name": "keyword.other.special.bear", "match": "=>" },
         { "name": "keyword.operator.bear", "match": "(<<=|>>=|\\.\\.\\.=)" },
         { "name": "keyword.operator.bear", "match": "(\\+\\+|--|\\.\\.\\.)" },
         { "name": "keyword.operator.bear", "match": "(\\.\\.|<<|>>|>=|<=|==|!=|\\+=|-=|\\*=|/=|%=|&=|\\^=|\\|\\||&&)" },
@@ -154,47 +161,41 @@
     },
 
     "arrow-delimiter": {
-      "comment": "-> and :: are delimiters (bearDelimiter), not operators. Included before #operator so - and : don't match first.",
+      "comment": "before #operator",
       "name": "punctuation.delimiter.bear",
       "match": "->|::|~>"
     },
 
     "delimiter": {
-      "comment": "Punctuation and delimiters - bearDelimiter (brackets and punctuation share one highlight group in the vim source)",
       "name": "punctuation.delimiter.bear",
       "match": "[(){}\\[\\],;:#.]"
     },
 
     "function-call": {
-      "comment": "Any lowercase/underscore identifier immediately before a ( - bearFunction",
       "name": "entity.name.function.bear",
       "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()"
     },
 
     "turbofish": {
-      "comment": "Lowercase identifier immediately before :: (foo::<...> / foo::T) - bearFunction",
       "name": "entity.name.function.bear",
       "match": "\\b[a-z_][A-Za-z0-9_]*(?=::)"
     },
 
     "constant-case": {
-      "comment": "ALL_CAPS_IDENTIFIERS - bearConstant. Must come before pascal-type.",
+      "comment": "before #pascal-type",
       "name": "constant.other.bear",
       "match": "\\b[A-Z][A-Z0-9_]*\\b"
     },
 
     "pascal-type": {
-      "comment": "PascalCase types - must contain at least one lowercase letter to exclude ALL_CAPS",
       "name": "entity.name.type.bear",
       "match": "\\b[A-Z][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*\\b"
     },
 
     "identifier": {
-      "comment": "Plain lowercase/underscore identifiers - bearIdentifier",
       "name": "variable.other.bear",
       "match": "\\b[a-z_][A-Za-z0-9_]*\\b"
     }
 
   }
 }
-
